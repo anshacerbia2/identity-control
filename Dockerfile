@@ -22,11 +22,11 @@ COPY . .
 # CGO off, so the binaries run on distroless static and on the Postgres image alike.
 RUN CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /out/ ./cmd/identity-control ./cmd/identity-migrate ./cmd/identity-bootstrap ./cmd/identity-provider-bootstrap ./cmd/identity-signing-key
 
-# arigaio/atlas:1.3.9, resolved from Docker Hub on 2026-11-10. 1.3.4 carried andybalholm/brotli v1.2.0
-# (GO-2026-6888, Critical, in the CISA KEV catalogue) and klauspost/compress v1.18.7 (GO-2026-6865,
-# High), which the gate found from 2026-11-05 (TDD-identity-control-001 §The Migrate Image and Its
-# Exceptions).
-FROM arigaio/atlas@sha256:ce36679f6e253ff13ec0c9cb07787c8c7b02934ad9b76c969977570391d696a8 AS atlas
+# arigaio/atlas:1.4.0, resolved from Docker Hub on 2026-12-11 (pushed 2026-11-17). 1.3.4 and 1.3.9
+# carried andybalholm/brotli v1.2.0 (GO-2026-6888, Critical, in the CISA KEV catalogue) and
+# klauspost/compress v1.18.7 (GO-2026-6865, High), which the gate found from 2026-11-05
+# (TDD-identity-control-001 §The Migrate Image and Its Exceptions).
+FROM arigaio/atlas@sha256:f8f5be451e4b102b631c31848eeeeb475b7b807ebca00f3d040eafbf06cc864c AS atlas
 
 # postgres:17.12-alpine3.24, resolved from Docker Hub on 2026-11-13 --
 # the same image the Control Database runs, so psql matches the server.
