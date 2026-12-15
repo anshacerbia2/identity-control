@@ -928,13 +928,18 @@ from; an open one says what it waits on.
     release carries go-jose v4.1.6 yet, 1.3.6 included, so `.grype.yaml` holds an `affected`
     statement. Waits on an Ariga release; the pin moves to it and the statement goes. organization-control
     pins the same Atlas.
-27. ⏳ **The findings of 2026-11-05: brotli and compress in Atlas, zlib in the database, the mail catcher**
+27. ✅ **The findings of 2026-11-05: brotli and compress in Atlas, zlib in the database, the mail catcher**
     (TDD-001 1.31.0 §The Migrate Image and Its Exceptions; ISMS-008 NC-4). Recorded 2026-11-10. The daily scan
     failed from 2026-11-05 unread. Fixed now: Atlas pin to 1.3.9, PostgreSQL pin to the 17.11-alpine3.24 rebuild
     of 2026-11-06 (closing CVE-2026-85091, ISMS-005 T1), Mailpit to v1.33.1, and the migrate stage requires zlib
     1.4-r0 and musl 1.2.6-r3. Open: brotli v1.2.0 in Atlas (GO-2026-6888, in the KEV), `affected` until
     **2026-11-20**; compress v1.18.7 (GO-2026-6865) until 2027-01-05; zlib CVE-2026-4738 in the database image
-    until the PostgreSQL 17.12 image, review 2026-11-20. organization-control records the same. Added 2026-11-11: libxslt (CVE-2026-125350, in the KEV) and krb5-libs in the PostgreSQL base; the migrate stage upgrades both, and the database image waits under `affected` rules until 2026-11-14 for the PostgreSQL 17.12 image, or runs an image built from the pin with the upgrade line. Closed here on 2026-11-13: the pin moved to PostgreSQL 17.12, which carries the zlib, libxslt and krb5-libs fixes, and the database exceptions went (TDD-001 1.31.2); each closes on the development server when it runs the new pin (STD-GLB-009 rule 8, ISMS-008 NC-5).
+    until the PostgreSQL 17.12 image, review 2026-11-20. organization-control records the same. Added 2026-11-11: libxslt (CVE-2026-125350, in the KEV) and krb5-libs in the PostgreSQL base; the migrate stage upgrades both, and the database image waits under `affected` rules until 2026-11-14 for the PostgreSQL 17.12 image, or runs an image built from the pin with the upgrade line. Closed here on 2026-11-13: the pin moved to PostgreSQL 17.12, which carries the zlib, libxslt and krb5-libs fixes, and the database exceptions went (TDD-001 1.31.2); each closes on the development server when it runs the new pin (STD-GLB-009 rule 8, ISMS-008 NC-5). Closed on 2026-12-15 (TDD-001 1.31.3): Atlas 1.4.0 carries neither brotli v1.2.0 nor compress v1.18.7, so both Atlas rules went; GO-2026-6888 closed 25 days after its time ended, because the failed scans of 2026-11-19 onwards went unread (#135).
+28. ⏳ **busybox in the database image** (TDD-001 1.31.3). Recorded 2026-12-15. The PostgreSQL rebuild of
+    2026-12-10 carries busybox 1.37.0-r31 (CVE-2026-140044, High). The migrate stage requires 1.37.0-r32; the
+    database image waits under `affected` rules for the next upstream rebuild, review **2027-01-08**, time ends
+    2027-02-09. If no rebuild carries the fix by the review, the stack builds its own image from the pin with
+    the upgrade line.
 
 ## Waiting on the Keycloak proof-of-concept
 
