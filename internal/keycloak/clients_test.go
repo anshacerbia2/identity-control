@@ -368,8 +368,23 @@ func TestGetClientReadsTheTokenFormat(t *testing.T) {
 	}
 	bare, _ := newAdmin(t, &kernel{adminBody: `{"id":"c","clientId":"web","attributes":{}}`})
 	client, _ = bare.GetClient(context.Background(), testRealm, "c")
-	if client.RFC9068 || client.ClientIDClaim != "" {
+	if client.RFC9068 || client.ClientIDClaim != "" || len(client.OtherClaims) != 0 {
 		t.Errorf("a client without either read as %+v", client)
+	}
+}
+
+// A hardcoded-claim mapper beside the client_id mapper is listed by name and claim, so the sweep sees
+// a fixed claim nobody declared (TDD-identity-control-003 1.41.0). Other mapper types are not.
+func TestGetClientListsOtherHardcodedClaims(t *testing.T) {
+	admin, _ := newAdmin(t, &kernel{adminBody: `{"id":"c","clientId":"web","attributes":{},"protocolMappers":[
+	  {"name":"client_id","protocolMapper":"oidc-hardcoded-claim-mapper",
+	    "config":{"claim.name":"client_id","claim.value":"web","access.token.claim":"true"}},
+	  {"name":"tenant","protocolMapper":"oidc-hardcoded-claim-mapper","config":{"claim.name":"tenant_id","claim.value":"t1"}},
+	  {"name":"audience-orders","protocolMapper":"oidc-audience-mapper","config":{"included.client.audience":"orders"}}]}`})
+	client, err := admin.GetClient(context.Background(), testRealm, "c")
+	if err != nil || client.ClientIDClaim != "web" || len(client.OtherClaims) != 1 ||
+		client.OtherClaims[0] != "mapper:tenant claim:tenant_id" {
+		t.Errorf("read %+v, %v", client, err)
 	}
 }
 

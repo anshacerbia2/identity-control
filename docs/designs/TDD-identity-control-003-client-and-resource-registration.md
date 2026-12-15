@@ -3,12 +3,12 @@ doc_meta:
   id: TDD-identity-control-003
   title: Protocol Client and Protected-Resource Registration
   owner: Core Platform Team
-  version: 1.40.0
+  version: 1.41.0
   status: approved
   classification: restricted
   review_cycle_days: 90
   created_date: 2026-08-11
-  last_reviewed: 2026-10-20
+  last_reviewed: 2026-12-15
   parent_sad: SAD-001
 ---
 
@@ -904,7 +904,7 @@ adopt(request):
     compare it with the declaration, per field class:
         token_lifespan   repairable
         audience_scope   repairable   exactly the default and optional scopes of §Profiles
-        token_format     repairable   the at+jwt attribute and the client_id mapper
+        token_format     repairable   the at+jwt attribute, the client_id mapper, no other fixed claim (1.41.0)
         logout           repairable   front channel off and the declared URI, the session named with one (1.37.0)
         consent          repairable   consentRequired as the declared class derives it (1.39.0)
         enabled          repairable   the client is enabled
@@ -1109,7 +1109,7 @@ Each field class has one policy, and the first two are what the drift proof exer
 | `token_lifespan` | `access.token.lifespan` client attribute | repair |
 | `redirect_uris` | `redirectUris` | block |
 | `audience_scope` | default and optional client scopes, as the closed sets of §Profiles | repair |
-| `token_format` | `access.token.header.type.rfc9068`, the `client_id` mapper | repair |
+| `token_format` | `access.token.header.type.rfc9068`, the `client_id` mapper, and no other `oidc-hardcoded-claim-mapper` (1.41.0) | repair |
 | `audience` (1.33.0) | the client's `oidc-audience-mapper` protocol mappers | repair |
 | `logout` (1.37.0) | `frontchannelLogout`, `backchannel.logout.url`, `backchannel.logout.session.required` | repair |
 | `consent` (1.39.0) | `consentRequired`, against the value the audience class derives | repair |
@@ -1191,6 +1191,8 @@ closed sets, the second as the attribute and the mapper's value. A client regist
 were compared, and an adopted one, is found differing at the first sweep; with no admin event to
 attribute the difference to, the finding is `unattributed` and an operator applies the registered
 state once. `signing_algorithm` and `profile` are designed above and not compared yet.
+
+**Fixed claims beside `client_id` (1.41.0, 2026-12-15).** Keycloak 26.8.2 lets an account that manages clients create, update or delete a protocol mapper only of a type the realm lists in `allowedProtocolMapperTypesForClientAdministrators`, empty by default, because a mapper can put admin roles or other sensitive claims into tokens. The registration account writes two types: the audience mapper and the `client_id` hardcoded-claim mapper RFC 9068 §2.2 requires, which the kernel writes only into service-account tokens. identity-kernel's realm definition lists both. The owner decided on 2026-12-15 that this is the first of two steps: next, the kernel image carries a mapper that writes the requesting client's `client_id` itself, realm-apply puts it on every client through a default scope, the registration path stops writing the hardcoded mapper, and the realm then lists the audience mapper alone. Until then a leaked registration key could put any fixed claim into a client's tokens, so `token_format` also holds that a client carries no hardcoded-claim mapper but its `client_id` one: any other is listed by name and claim, differs, and the repair removes it.
 
 **`audience` is compared from 1.33.0**, for every active client but a resource, which is issued no
 token. The desired value is the registration's `audience`: one audience mapper per resource, written
