@@ -155,6 +155,18 @@ Invoke-RestMethod -Method Post -Headers $H -ContentType "application/json" -Uri 
     -Body (ConvertTo-Json @($grant) -Depth 5) | Out-Null
 Write-Host "      roles: $($wanted -join ', ')"
 
+# Keycloak 26.8.2 and later accept an Admin API token only when it carries the kc-admin-api scope,
+# which Keycloak assigns to its own admin clients alone. A release without the scope needs nothing.
+function Add-AdminApiScope([string]$clientUuid) {
+    $scope = @(Invoke-RestMethod -Headers $H -Uri "$kcBase/admin/realms/$realm/client-scopes" |
+        Where-Object { $_.name -eq "kc-admin-api" })
+    if ($scope.Count -eq 0) { return }
+    Invoke-RestMethod -Method Put -Headers $H `
+        -Uri "$kcBase/admin/realms/$realm/clients/$clientUuid/default-client-scopes/$($scope[0].id)" | Out-Null
+    Write-Host "      scope: kc-admin-api"
+}
+Add-AdminApiScope $serviceClientId
+
 # ---------------------------------------------------------------------------------------------
 # 3. The registration path's client
 # ---------------------------------------------------------------------------------------------
@@ -182,6 +194,7 @@ Invoke-RestMethod -Method Post -Headers $H -ContentType "application/json" `
     -Uri "$kcBase/admin/realms/$realm/users/$($registrationAccount.id)/role-mappings/clients/$($realmManagement.id)" `
     -Body (ConvertTo-Json @($registrationRoles) -Depth 5) | Out-Null
 Write-Host "      roles: manage-clients, view-clients, view-events"
+Add-AdminApiScope $registrationClientId
 
 # ---------------------------------------------------------------------------------------------
 # 4. The harness caller client
