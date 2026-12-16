@@ -11,8 +11,8 @@ name: scnehaux-identity-control-dev
 
 services:
   postgres:
-    # postgres:17.12-alpine3.24, resolved from Docker Hub on 2026-11-13
-    image: postgres@sha256:34261f594522cf41dfcb76aefd42b9d201098b0e6b23c9c68733f169e4218b6f
+    # postgres:17.12-alpine3.24, rebuilt upstream on 2026-12-10, resolved from Docker Hub on 2026-12-11
+    image: postgres@sha256:df4939fd88f9ee26401fafed5288c170bd5898da6bf640aa904192aed8f18c1c
     restart: unless-stopped
     environment:
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
@@ -231,10 +231,11 @@ services:
   # the owner through the tunnel or on the server (README §Reading a code in the mail catcher).
   # Messages live in its memory and go when it stops.
   mailpit:
-    # axllent/mailpit:v1.33.1, resolved from Docker Hub on 2026-11-10. v1.31.6 carried golang.org/x/net
-    # v0.61.0 (GO-2026-6860, High), klauspost/compress v1.20.1 (GO-2026-6865, High) and zlib 1.3.2-r1
-    # (CVE-2026-4738, Critical).
-    image: axllent/mailpit@sha256:aef2aacc11f075ec0fb6874275ee4a421e688e11a96ebb296134d1735c7761ce
+    # axllent/mailpit:v1.35.0, resolved from Docker Hub on 2026-12-11. v1.33.1 carried libssl3/libcrypto3
+    # 3.5.9-r0 (eight High, fixed in 3.5.9-r1 to 3.5.10-r0) and busybox 1.37.0-r31 (CVE-2026-140044,
+    # High); v1.31.6 before it golang.org/x/net v0.61.0 (GO-2026-6860), klauspost/compress v1.20.1
+    # (GO-2026-6865) and zlib 1.3.2-r1 (CVE-2026-4738).
+    image: axllent/mailpit@sha256:e8e223dffcee725fc0e54371980e4c640a8994bcc38426a381f71988ef0749ec
     restart: unless-stopped
     environment:
       # The listeners inside the container: SMTP for identity-control, HTTP for the interface and API.
