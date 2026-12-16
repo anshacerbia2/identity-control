@@ -1,0 +1,21 @@
+# gitleaks configuration for scripts/secret-scan.sh (STD-IAM-001 §5, ISMS-005 T5): gitleaks's default
+# rules, and the findings that are not secrets, each allowed as narrowly as it can be, with the reason.
+# A real secret is never allowed here: it is revoked, then removed.
+title = "secret-scan"
+
+[extend]
+useDefault = true
+[[allowlists]]
+description = "migrations/atlas.sum holds Atlas's h1: checksums of the migration files, not keys."
+paths = ['''^migrations/atlas\.sum$''']
+[[allowlists]]
+description = "The dev scripts write a key they generate at run time: a PEM header and footer around [Convert]::ToBase64String, with no key material in the file."
+targetRules = ["private-key"]
+condition = "AND"
+paths = ['''^scripts/dev-[a-z0-9-]+\.ps1$''']
+regexTarget = "match"
+regexes = ['''-----BEGIN PRIVATE KEY-----`n"\s*\+''']
+[[allowlists]]
+description = "Go tests use made-up temporary passwords and tokens as fixtures. Only the generic rule is lifted: a key of a known kind in a test still fails."
+targetRules = ["generic-api-key"]
+paths = ['''_test\.go$''']
