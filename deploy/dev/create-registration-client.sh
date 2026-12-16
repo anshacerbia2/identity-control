@@ -54,4 +54,13 @@ kc create clients -r "$realm" \
 kc add-roles -r "$realm" --uusername "service-account-$client" \
 	--cclientid realm-management --rolename manage-clients --rolename view-clients --rolename view-events
 
+# Keycloak 26.8.2 and later accept an Admin API token only when it carries the kc-admin-api scope,
+# which Keycloak assigns to its own admin clients alone; a release without the scope needs nothing
+# (identity-kernel's deploy/dev/admin-api-scope.sh does the same for an account made before 26.8.2).
+admin_scope="$(kc get client-scopes -r "$realm" --fields id,name --format csv --noquotes | grep ',kc-admin-api$' | cut -d, -f1 || true)"
+if [ -n "$admin_scope" ]; then
+	admin_client="$(kc get clients -r "$realm" -q clientId="$client" --fields id --format csv --noquotes | head -n 1)"
+	kc update "clients/$admin_client/default-client-scopes/$admin_scope" -r "$realm" >/dev/null
+fi
+
 "$kernel/set-client-key.sh" "$realm" "$client" "$keys/$client.jwk.json" >&2

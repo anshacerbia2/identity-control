@@ -237,7 +237,7 @@ func (r *Registry) PatchClient(ctx context.Context, _ keycloak.Realm, client key
 		stored.Logout = keycloak.DesiredLogout(*patch.BackChannelLogoutURL)
 	}
 	if patch.TokenFormat != nil {
-		stored.RFC9068, stored.ClientIDClaim = true, *patch.TokenFormat
+		stored.RFC9068, stored.ClientIDClaim, stored.OtherClaims = true, *patch.TokenFormat, nil
 	}
 	if patch.ConsentRequired != nil {
 		stored.ConsentRequired = *patch.ConsentRequired

@@ -67,6 +67,9 @@ func TestThePlanRefusesWhatTheDeclarationDoesNotMatch(t *testing.T) {
 		"disabled, named":           {func(c *keycloak.Client) { c.Enabled = false }, []string{ClassEnabled}, ClassEnabled, true},
 		"no at+jwt, not named":      {func(c *keycloak.Client) { c.RFC9068 = false }, nil, ClassTokenFormat, false},
 		"no client_id, named":       {func(c *keycloak.Client) { c.ClientIDClaim = "" }, []string{ClassTokenFormat}, ClassTokenFormat, true},
+		// A hardcoded claim beside client_id is in no declared profile; the repair removes it.
+		"another fixed claim, named": {func(c *keycloak.Client) { c.OtherClaims = []string{"mapper:tenant claim:tenant_id"} },
+			[]string{ClassTokenFormat}, ClassTokenFormat, true},
 		// ADR-IAM-009 §5.2: a client using front-channel logout gets no back channel from the kernel.
 		"front-channel logout, not named": {func(c *keycloak.Client) { c.Logout.FrontChannel = true }, nil, ClassLogout, false},
 		"front-channel logout, named":     {func(c *keycloak.Client) { c.Logout.FrontChannel = true }, []string{ClassLogout}, ClassLogout, true},

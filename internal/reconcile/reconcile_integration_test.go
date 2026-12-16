@@ -1093,13 +1093,20 @@ func TestTheTokenProfileIsHeldAndRepaired(t *testing.T) {
 	}
 
 	h.tick(time.Second)
-	h.kernel.ConsoleChange(admin, caller.client, func(c *keycloak.Client) { c.ClientIDClaim = "" })
+	// A fixed claim nobody declared, beside a lost client_id mapper: both are token_format, and the
+	// repair removes the one and writes the other (TDD-identity-control-003 1.41.0).
+	h.kernel.ConsoleChange(admin, caller.client, func(c *keycloak.Client) {
+		c.ClientIDClaim, c.OtherClaims = "", []string{"mapper:tenant claim:tenant_id"}
+	})
 	h.kernel.AttachScope(caller.client, "scope-profile")
 	h.tick(time.Second)
 	h.sweep()
 	live := h.live(caller.client)
 	if live.ClientIDClaim != "identity-control-caller" {
 		t.Errorf("the client_id mapper was not repaired: %q", live.ClientIDClaim)
+	}
+	if len(live.OtherClaims) != 0 {
+		t.Errorf("the undeclared claim mapper was not removed: %v", live.OtherClaims)
 	}
 	repaired := map[string]bool{}
 	for _, f := range h.findings(caller.client) {

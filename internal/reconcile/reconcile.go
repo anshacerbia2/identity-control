@@ -496,9 +496,10 @@ func (r *Reconciler) reconcileField(
 		desired, observed = sortedScopes(reg.desiredScopes()), sortedScopes(scopes)
 	case TokenFormat:
 		applies = reg.comparesTokenProfile()
-		differs = !client.RFC9068 || client.ClientIDClaim != reg.clientKey
-		desired = map[string]any{"at_jwt": true, "client_id": reg.clientKey}
-		observed = map[string]any{"at_jwt": client.RFC9068, "client_id": client.ClientIDClaim}
+		differs = !client.RFC9068 || client.ClientIDClaim != reg.clientKey || len(client.OtherClaims) > 0
+		desired = map[string]any{"at_jwt": true, "client_id": reg.clientKey, "other_claims": []string{}}
+		observed = map[string]any{"at_jwt": client.RFC9068, "client_id": client.ClientIDClaim,
+			"other_claims": append([]string{}, client.OtherClaims...)}
 		clientKey := reg.clientKey
 		repair.TokenFormat = &clientKey
 	case Audience:
@@ -702,7 +703,7 @@ func (r *Reconciler) apply(ctx context.Context, reg registration, field FieldCla
 	case Suspension:
 		return !after.Enabled && after.NotBefore >= reg.notBefore(), nil
 	case TokenFormat:
-		return after.RFC9068 && after.ClientIDClaim == reg.clientKey, nil
+		return after.RFC9068 && after.ClientIDClaim == reg.clientKey && len(after.OtherClaims) == 0, nil
 	case Audience:
 		return sameList(after.Audience, reg.audience), nil
 	case Logout:

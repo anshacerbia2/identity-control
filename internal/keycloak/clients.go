@@ -80,6 +80,14 @@ type Client struct {
 	RFC9068       bool
 	ClientIDClaim string
 
+	// OtherClaims is every hardcoded-claim mapper on the client but its client_id mapper, sorted, as
+	// "mapper:<name> claim:<claim>". A registered client declares none, so any is token_format
+	// drift, and the repair removes it. Keycloak 26.8.2 lets the registration account write this
+	// mapper type only because the realm allows it (identity-kernel's realm definition); a mapper of
+	// the type can put any fixed claim into the client's tokens, so the sweep watches for it until
+	// the kernel writes client_id itself (TDD-identity-control-003 1.41.0).
+	OtherClaims []string
+
 	// Audience is the client's audience mappers, sorted: the resource of each one written as the
 	// registration path writes it, and "mapper:<name>" for any other audience mapper, so a hand-made
 	// mapper is never mistaken for a declared resource (the audience field class,
@@ -691,8 +699,57 @@ func audienceEntry(mapper map[string]any) string {
 	return "mapper:" + stringField(mapper, "name")
 }
 
-// ensureClientIDMapper creates the client_id mapper, or rewrites one that writes another value.
+// ensureClientIDMapper creates the client_id mapper, or rewrites one that writes another value, and
+// removes every other hardcoded-claim mapper, which no registered client declares.
 func (a *Admin) ensureClientIDMapper(ctx context.Context, realm Realm, client ClientUUID, value string) error {
+	if err := a.removeOtherClaims(ctx, realm, client); err != nil {
+		return err
+	}
+	return a.writeClientIDMapper(ctx, realm, client, value)
+}
+
+// removeOtherClaims deletes the hardcoded-claim mappers otherClaimEntry names. Not marked mutating,
+// as DeleteClient is not: a repeat of a delete that took effect answers 404, read as done.
+func (a *Admin) removeOtherClaims(ctx context.Context, realm Realm, client ClientUUID) error {
+	models := a.clientPath(realm, client) + "/protocol-mappers/models"
+	response, err := a.do(ctx, http.MethodGet, models, nil, nil, false)
+	if err != nil {
+		return err
+	}
+	var existing []map[string]any
+	err = json.Unmarshal(response.body, &existing)
+	response.Close()
+	if err != nil {
+		return fmt.Errorf("keycloak: decode protocol mappers: %w", err)
+	}
+	for _, mapper := range existing {
+		if stringField(mapper, "name") == ClientIDMapper || otherClaimEntry(mapper) == "" {
+			continue
+		}
+		response, err := a.do(ctx, http.MethodDelete, models+"/"+url.PathEscape(stringField(mapper, "id")), nil, nil, false)
+		if err != nil && !errors.Is(err, ErrNotFound) {
+			return err
+		}
+		if err == nil {
+			response.Close()
+		}
+	}
+	return nil
+}
+
+// otherClaimEntry names a hardcoded-claim mapper for Client.OtherClaims, or "" for a mapper of
+// another type.
+func otherClaimEntry(mapper map[string]any) string {
+	if stringField(mapper, "protocolMapper") != "oidc-hardcoded-claim-mapper" {
+		return ""
+	}
+	config, _ := mapper["config"].(map[string]any)
+	claim, _ := config["claim.name"].(string)
+	return "mapper:" + stringField(mapper, "name") + " claim:" + claim
+}
+
+// writeClientIDMapper creates the client_id mapper, or rewrites one that writes another value.
+func (a *Admin) writeClientIDMapper(ctx context.Context, realm Realm, client ClientUUID, value string) error {
 	models := a.clientPath(realm, client) + "/protocol-mappers/models"
 	response, err := a.do(ctx, http.MethodGet, models, nil, nil, false)
 	if err != nil {
@@ -797,12 +854,15 @@ func clientFrom(representation map[string]any) (Client, error) {
 	for _, mapper := range listOfMaps(representation["protocolMappers"]) {
 		if stringField(mapper, "name") == ClientIDMapper {
 			client.ClientIDClaim = clientIDValue(mapper)
+		} else if entry := otherClaimEntry(mapper); entry != "" {
+			client.OtherClaims = append(client.OtherClaims, entry)
 		}
 		if stringField(mapper, "protocolMapper") == audienceMapperType {
 			client.Audience = append(client.Audience, audienceEntry(mapper))
 		}
 	}
 	sort.Strings(client.Audience)
+	sort.Strings(client.OtherClaims)
 	if raw, ok := attributes[AttrAccessTokenLifespan].(string); ok && strings.TrimSpace(raw) != "" {
 		lifespan, err := strconv.Atoi(strings.TrimSpace(raw))
 		if err != nil {
