@@ -944,7 +944,7 @@ from; an open one says what it waits on.
     GO-2026-7052 in the service, and krb5-libs 1.22.3-r0 (three High) in the PostgreSQL base, found by the scans of
     2026-12-16. Each closes on the development server when it runs these images.
 30. ⏳ **Atlas built with go1.26.12** (TDD-001 1.31.4). Recorded 2026-12-16. Atlas 1.4.5 is built with go1.26.11 and
-    x/net v0.63.0 (GO-2026-7051, GO-2026-7052, High). `affected` until the next Atlas release, review **2026-12-23**,
+    x/net v0.63.0 (GO-2026-7051, GO-2026-7052, GO-2026-7037, High). `affected` until the next Atlas release, review **2026-12-23**,
     time ends 2027-02-14.
 
 ## Waiting on the Keycloak proof-of-concept
